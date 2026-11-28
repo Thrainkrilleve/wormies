@@ -131,6 +131,58 @@ it('stores copied alliance auth esi tokens with the alliance auth source', funct
         ->and($token->getRefreshToken())->toBe('copied-refresh');
 });
 
+it('seeds an alliance auth esi token from the character token broker when the claim has no tokens', function () {
+    session(['allianceauth_state' => 'test-state']);
+    \App\Models\EsiScope::query()->create([
+        'name' => 'esi-location.read_online.v1',
+        'is_default' => false,
+    ]);
+
+    Http::fake([
+        'https://auth.example.com/o/token/' => Http::response([
+            'access_token' => 'mocked-aa-access-token',
+            'token_type' => 'Bearer',
+        ]),
+        'https://auth.example.com/o/userinfo/' => Http::response([
+            'sub' => '1001',
+            'character_id' => 8888,
+            'name' => 'Alliance Pilot',
+            'characters' => [[
+                'character_id' => 8888,
+                'character_name' => 'Alliance Pilot',
+                'character_owner_hash' => 'owner-hash',
+                'scopes' => ['esi-location.read_online.v1'],
+            ]],
+        ]),
+        'https://auth.example.com/wormholesystems/api/character-token/' => Http::response([
+            'character_id' => 8888,
+            'access_token' => 'broker-access',
+            'expires_in' => 900,
+            'scopes' => ['esi-location.read_online.v1'],
+        ]),
+    ]);
+
+    fakeAllianceAuthEsi(characterId: 8888);
+
+    $this->get(route('allianceauth.callback', [
+        'code' => 'test-code',
+        'state' => 'test-state',
+    ]))->assertRedirect(route('home'));
+
+    $token = EsiToken::query()->where('character_id', 8888)->first();
+
+    expect($token)->not->toBeNull()
+        ->and($token->source)->toBe(EsiTokenSource::AllianceAuth)
+        ->and($token->getAccessToken())->toBe('broker-access')
+        ->and($token->refresh_token)->toBeNull()
+        ->and($token->esiScopes()->pluck('name')->all())->toBe(['esi-location.read_online.v1']);
+
+    Http::assertSent(function ($request): bool {
+        return $request->url() === 'https://auth.example.com/wormholesystems/api/character-token/'
+            && $request['character_id'] === 8888;
+    });
+});
+
 it('blocks login if user lacks the required Alliance Auth group', function () {
     config()->set('services.allianceauth.required_groups', 'Wormhole Ops, Vanguard');
     session(['allianceauth_state' => 'test-state']);
