@@ -2,7 +2,7 @@
 
 Pushing a `v*` tag is the release. The tag is the version. Austin pushes tags. An agent does not create or move them.
 
-`pip install git+https://github.com/Thrainkrilleve/wormies.git@vX.Y.Z` reports `X.Y.Z`. setuptools-scm reads that tag while the package is built, and `__version__` comes from the installed metadata (`importlib.metadata`). A checkout that is not installed, and a build with no git metadata, uses the committed fallback `0.0.21`.
+`pip install git+https://github.com/Thrainkrilleve/wormies.git@vX.Y.Z` reports `X.Y.Z`. setuptools-scm reads that tag while the package is built, and `__version__` comes from the installed metadata (`importlib.metadata`). A checkout that is not installed, and a build with no git metadata, uses the committed fallback `0.1.4`.
 
 The publish workflow accepts the tag only when it is semver (`vX.Y.Z`) and the tagged commit is on `main`. It then stamps that fallback, in `__init__.py` and in both `pyproject.toml` files, before the image is built. A push to `main` that is not a tag, and a manual run, leave the committed fallback as it is.
 

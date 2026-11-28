@@ -395,38 +395,65 @@ final readonly class AllianceAuthService
             }
 
             if (! empty($charData['access_token']) && ! empty($charData['refresh_token'])) {
-                $token = $char->esiTokens()->first();
-                $expiresIn = (int) ($charData['expires_in'] ?? 1200);
+                $this->storeAllianceAuthEsiToken(
+                    $char,
+                    (string) $charData['access_token'],
+                    (string) $charData['refresh_token'],
+                    (int) ($charData['expires_in'] ?? 1200),
+                    is_array($charData['scopes'] ?? null) ? $charData['scopes'] : [],
+                );
 
-                if (! $token) {
-                    $token = $char->esiTokens()->create([
-                        'access_token' => $charData['access_token'],
-                        'refresh_token' => $charData['refresh_token'],
-                        'token_type' => 'character',
-                        'source' => EsiTokenSource::AllianceAuth,
-                        'reauth_required' => false,
-                        'character_owner_hash' => $char->character_owner_hash ?? '',
-                        'expires_at' => now()->addSeconds($expiresIn),
-                    ]);
-                } else {
-                    $token->update([
-                        'access_token' => $charData['access_token'],
-                        'refresh_token' => $charData['refresh_token'],
-                        'token_type' => 'character',
-                        'source' => EsiTokenSource::AllianceAuth,
-                        'reauth_required' => false,
-                        'character_owner_hash' => $char->character_owner_hash ?? $token->character_owner_hash,
-                        'expires_at' => now()->addSeconds($expiresIn),
-                    ]);
-                }
-
-                if (! empty($charData['scopes']) && is_array($charData['scopes'])) {
-                    $scopeIds = EsiScope::query()
-                        ->whereIn('name', $charData['scopes'])
-                        ->pluck('id');
-                    $token->esiScopes()->sync($scopeIds);
-                }
+                continue;
             }
+
+            // Current plugin builds omit ESI tokens from the userinfo claim.
+            // Ask Alliance Auth's character-token broker for an access token.
+            $fresh = $this->freshCharacterAccessToken($cid);
+            if ($fresh === null) {
+                continue;
+            }
+
+            $this->storeAllianceAuthEsiToken(
+                $char,
+                $fresh['access_token'],
+                null,
+                $fresh['expires_in'],
+                $fresh['scopes'],
+            );
+        }
+    }
+
+    /**
+     * @param  list<string>  $scopes
+     */
+    private function storeAllianceAuthEsiToken(
+        Character $character,
+        string $accessToken,
+        ?string $refreshToken,
+        int $expiresIn,
+        array $scopes,
+    ): void {
+        $token = $character->esiTokens()->first();
+        $attributes = [
+            'access_token' => $accessToken,
+            'refresh_token' => $refreshToken,
+            'token_type' => 'character',
+            'source' => EsiTokenSource::AllianceAuth,
+            'reauth_required' => false,
+            'character_owner_hash' => $character->character_owner_hash ?? '',
+            'expires_at' => now()->addSeconds($expiresIn),
+        ];
+
+        if (! $token) {
+            $token = $character->esiTokens()->create($attributes);
+        } else {
+            $attributes['character_owner_hash'] = $character->character_owner_hash ?? $token->character_owner_hash;
+            $token->update($attributes);
+        }
+
+        if ($scopes !== []) {
+            $scopeIds = EsiScope::query()->whereIn('name', $scopes)->pluck('id');
+            $token->esiScopes()->sync($scopeIds);
         }
     }
 
