@@ -6,7 +6,7 @@ default_app_config = "allianceauth_wormholesystems.apps.WormholeSystemsConfig"
 
 # Checkout without an installed distribution. A v* tag publish stamps this
 # fallback. pip install of a tag uses the tag recorded in package metadata.
-_FALLBACK_VERSION = "0.1.4"
+_FALLBACK_VERSION = "0.1.5"
 
 try:
     __version__ = version("allianceauth-wormholesystems")
