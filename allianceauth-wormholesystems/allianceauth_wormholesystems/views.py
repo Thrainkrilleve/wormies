@@ -2,6 +2,7 @@ import base64
 import json
 import logging
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.hashers import check_password, identify_hasher
 from django.http import JsonResponse, HttpResponseRedirect
@@ -14,6 +15,7 @@ from hmac import compare_digest
 from esi.decorators import token_required
 
 from . import app_settings
+from .allowed_urls import allowed_callback_urls, client_has_allowed_redirect
 
 logger = logging.getLogger(__name__)
 
@@ -97,14 +99,13 @@ def _wormies_oauth_application(request):
     if application is None or not _client_secret_matches(application.client_secret or "", client_secret):
         return None
 
-    base = app_settings.WORMHOLESYSTEMS_URL or ""
-    callback = f"{base.rstrip('/')}/auth/allianceauth/callback"
-    if hasattr(application, "redirect_uri_allowed"):
-        allowed = application.redirect_uri_allowed(callback)
-    else:
-        allowed = callback in (getattr(application, "redirect_uris", "") or "")
-
-    if not allowed:
+    # WORMHOLESYSTEMS_URL remains the one sidebar target. Extra origins are
+    # only additional exact callbacks this client may be registered for.
+    callbacks = allowed_callback_urls(
+        getattr(settings, "WORMHOLESYSTEMS_URL", None),
+        getattr(settings, "WORMHOLESYSTEMS_ALLOWED_URLS", ()),
+    )
+    if not client_has_allowed_redirect(application, callbacks):
         return None
 
     return application

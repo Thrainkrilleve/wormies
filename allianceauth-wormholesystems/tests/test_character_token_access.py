@@ -103,6 +103,7 @@ class CharacterTokenAccessTests(unittest.TestCase):
                 ROOT_URLCONF="character_token_test_urls",
                 APPS_WITH_PUBLIC_VIEWS=[],
                 WORMHOLESYSTEMS_URL="https://wormhole.example.com",
+                WORMHOLESYSTEMS_ALLOWED_URLS=[],
                 LOGIN_URL="/account/login/",
                 DATABASES={
                     "default": {
@@ -222,6 +223,60 @@ class CharacterTokenAccessTests(unittest.TestCase):
         self.assertNotEqual(response.status_code, 302)
         self.assertFalse(response.has_header("Location"))
         self.assertEqual(response.json()["error"], "unauthorized")
+
+    def test_beta_redirect_is_accepted_and_an_unknown_host_is_not(self):
+        from django.conf import settings
+        from django.test import RequestFactory
+
+        settings.WORMHOLESYSTEMS_ALLOWED_URLS = ["https://beta.example.com"]
+
+        class Application:
+            def __init__(self, redirect_uris):
+                self.client_id = "client"
+                self.client_secret = "plain-secret"
+                self.redirect_uris = redirect_uris
+
+        beta = Application("https://beta.example.com/auth/allianceauth/callback")
+        evil = Application("https://evil.example.com/auth/allianceauth/callback")
+        holder = {"current": beta}
+
+        class Manager:
+            def filter(self, client_id):
+                class Query:
+                    def first(self):
+                        return holder["current"] if client_id == "client" else None
+
+                return Query()
+
+        model = types.SimpleNamespace(objects=Manager())
+        provider = types.ModuleType("oauth2_provider")
+        models = types.ModuleType("oauth2_provider.models")
+        models.get_application_model = lambda: model
+        provider.models = models
+        previous_provider = sys.modules.get("oauth2_provider")
+        previous_models = sys.modules.get("oauth2_provider.models")
+        sys.modules["oauth2_provider"] = provider
+        sys.modules["oauth2_provider.models"] = models
+
+        request = RequestFactory().post(
+            "/wormholesystems/api/character-token/",
+            HTTP_AUTHORIZATION="Basic Y2xpZW50OnBsYWluLXNlY3JldA==",
+        )
+        try:
+            from allianceauth_wormholesystems.views import _wormies_oauth_application
+
+            self.assertIs(_wormies_oauth_application(request), beta)
+            holder["current"] = evil
+            self.assertIsNone(_wormies_oauth_application(request))
+        finally:
+            if previous_provider is None:
+                sys.modules.pop("oauth2_provider", None)
+            else:
+                sys.modules["oauth2_provider"] = previous_provider
+            if previous_models is None:
+                sys.modules.pop("oauth2_provider.models", None)
+            else:
+                sys.modules["oauth2_provider.models"] = previous_models
 
     def test_without_the_exclusion_the_same_post_is_a_login_redirect(self):
         client = self._client(None, enforce_csrf_checks=False)

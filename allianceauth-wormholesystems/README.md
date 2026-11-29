@@ -33,8 +33,15 @@ INSTALLED_APPS += [
     'allianceauth_wormholesystems',
 ]
 
-# Configure the Wormhole Systems URL:
+# Sidebar target. This stays a single URL.
 WORMHOLESYSTEMS_URL = "https://wormhole.example.com"
+
+# Optional extra origins that may call the character-token broker.
+# Each entry is a bare https origin. The callback path is added by the plugin.
+# The Rust beta uses the same path as the live app: /auth/allianceauth/callback.
+WORMHOLESYSTEMS_ALLOWED_URLS = [
+    "https://beta.example.com",
+]
 
 # Serve Wormhole Systems claims from this plugin's validator:
 OAUTH2_PROVIDER["OAUTH2_VALIDATOR_CLASS"] = (
@@ -56,7 +63,9 @@ Go to Alliance Auth Admin (`https://auth.example.com/admin/`):
    - **Name:** `Wormhole Systems`
    - **Client Type:** `Confidential`
    - **Authorization Grant Type:** `Authorization code`
-   - **Redirect URIs:** `https://wormhole.example.com/auth/allianceauth/callback`
+   - **Redirect URIs:** one exact URI per install, for example
+     `https://wormhole.example.com/auth/allianceauth/callback` and
+     `https://beta.example.com/auth/allianceauth/callback`
    - **Algorithm:** `RS256`
    - **Skip Authorization:** `True`
 3. Copy the generated **Client ID** and **Client Secret** and add them to your Alliance Auth `.env`:
@@ -64,6 +73,8 @@ Go to Alliance Auth Admin (`https://auth.example.com/admin/`):
    - `WS_CLIENT_SECRET`
 
 Wormhole Systems refreshes copied ESI access tokens by calling `POST /wormholesystems/api/character-token/` with that same client id and secret (HTTP Basic) and a JSON body `{"character_id": 123}`. Alliance Auth refreshes the token with its own EVE application and returns a current access token. The refresh token is not returned.
+
+The broker accepts the client only when the secret matches and one of the application's registered redirect URIs is exactly `{origin}/auth/allianceauth/callback` for `WORMHOLESYSTEMS_URL` or an entry in `WORMHOLESYSTEMS_ALLOWED_URLS`. The match is the full URI. A wildcard, a different host, or an extra path does not pass. Leave `WORMHOLESYSTEMS_ALLOWED_URLS` unset to keep the previous single-URL check. The sidebar still opens `WORMHOLESYSTEMS_URL` only. Register both callback URIs on the OAuth application (or use one application per origin, each with its own exact redirect). Do not put `*` in either setting.
 
 Alliance Auth wraps plugin URLs in a login and main-character check. This route is excluded (`allianceauth_wormholesystems.views.character_token`), and the plugin adds the URL app name `wormholesystems` to `APPS_WITH_PUBLIC_VIEWS`, which is the list Alliance Auth consults before it honors that exclusion. HTTP Basic remains the only gate: POST only, CSRF-exempt, constant-time secret compare. Keep the route last in the plugin's `urls.py`. Alliance Auth stops decorating at the first excluded view, so a pattern after it would skip the login gate too. An existing install needs a package version that contains this exclusion, then a redeploy. Until then Wormhole Systems keeps the copied token and asks the pilot to sign in with EVE directly.
 
@@ -97,7 +108,7 @@ AA_STATE_CLAIM=state
 
 `groups` is group names only when `OAUTH2_VALIDATOR_CLASS` is this plugin. If the installed `allianceauth-oidc-provider` still appends the state onto `groups`, set `AA_GROUPS_CLAIM=aa_groups` instead. `permissions` is the list checked for `wormholesystems.access_wormholesystems`. Corporation and alliance ids, names, and tickers are the `eve_*` claims above, and the same fields on each `characters` entry.
 
-These claims are package version `0.1.4`. Pin `git+https://github.com/Thrainkrilleve/wormies.git@v0.1.4` after that tag is pushed. Until then the install pin above stays on the last published tag.
+These claims shipped in package version `0.1.4`. Multiple broker origins are package version `0.1.5`. Pin `git+https://github.com/Thrainkrilleve/wormies.git@v0.1.5` after that tag is pushed. Until then the install pin above stays on the last published tag.
 
 ### 5. Grant Permissions to Users / Groups
 In Alliance Auth Admin:
