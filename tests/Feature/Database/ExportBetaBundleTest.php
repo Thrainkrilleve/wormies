@@ -77,7 +77,7 @@ it('writes each map as a full map export with its owner and Discord access', fun
     $bundle = exportBetaBundle();
 
     $exported = collect($bundle['maps'])->firstWhere('live_id', $map->id);
-    expect($exported['owner_character_id'])->toBe($ownerCharacter->id)
+    expect($exported['owner_character_id'])->toBe((int) $ownerCharacter->id)
         ->and($exported['eve_scout_max_jumps'])->toBe(7)
         ->and($exported['export']['format'])->toBe('wormholesystems-map-export')
         ->and(array_keys($exported['export']['sections']))
