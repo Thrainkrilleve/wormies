@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- `php artisan wormies:export-beta <path>` writes one bundle with every user, their characters and Discord links, and every map (the same export a manager can download, plus its owner and Discord server access). The Rust beta reads it with `wormholesystems import-live`, so nobody signs in again or runs `/link` again after the move. The bundle names real accounts: keep it out of git.
+
 ## [0.1.2] - 2026-11-22
 
 ### Added
