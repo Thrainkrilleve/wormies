@@ -13,7 +13,7 @@ This app integrates [Wormhole Systems](https://wormhole.systems) into **Alliance
 Add to your `conf/requirements.txt`:
 
 ```text
-git+https://github.com/Thrainkrilleve/wormies.git@v0.0.21
+git+https://github.com/Thrainkrilleve/wormies.git@v0.1.6
 ```
 
 Move the `@vX.Y.Z` pin when a new tag is published. The steps are in `docs/RELEASING.md`.
@@ -21,7 +21,7 @@ Move the `@vX.Y.Z` pin when a new tag is published. The steps are in `docs/RELEA
 Or install via pip inside your Alliance Auth environment:
 
 ```bash
-pip install git+https://github.com/Thrainkrilleve/wormies.git@v0.0.21
+pip install git+https://github.com/Thrainkrilleve/wormies.git@v0.1.6
 ```
 
 ### 2. Configure `local.py`
@@ -108,7 +108,7 @@ AA_STATE_CLAIM=state
 
 `groups` is group names only when `OAUTH2_VALIDATOR_CLASS` is this plugin. If the installed `allianceauth-oidc-provider` still appends the state onto `groups`, set `AA_GROUPS_CLAIM=aa_groups` instead. `permissions` is the list checked for `wormholesystems.access_wormholesystems`. Corporation and alliance ids, names, and tickers are the `eve_*` claims above, and the same fields on each `characters` entry.
 
-These claims shipped in package version `0.1.4`. Multiple broker origins are package version `0.1.5`. Pin `git+https://github.com/Thrainkrilleve/wormies.git@v0.1.5` after that tag is pushed. Until then the install pin above stays on the last published tag.
+These claims shipped in package version `0.1.4`. Multiple broker origins shipped in `0.1.5`.
 
 ### 5. Grant Permissions to Users / Groups
 In Alliance Auth Admin:

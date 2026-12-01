@@ -7,9 +7,42 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-01
+
 ### Added
 
-- `php artisan wormies:export-beta <path>` writes one bundle with every user, their characters and Discord links, and every map (the same export a manager can download, plus its owner and Discord server access). The Rust beta reads it with `wormholesystems import-live`, so nobody signs in again or runs `/link` again after the move. The bundle names real accounts: keep it out of git.
+- `php artisan wormies:export-beta <path>` writes one bundle with every user, their characters and Discord links, and every map (the same export a manager can download, plus its owner and Discord server access). The Rust beta reads it with `wormholesystems import-live`, so nobody signs in again or runs `/link` again after the move. The bundle names real accounts: keep it out of git. ([#28](https://github.com/Thrainkrilleve/wormies/pull/28))
+
+## [0.1.5] - 2026-11-29
+
+### Added
+
+- The Alliance Auth character-token broker can serve more than one app. `WORMHOLESYSTEMS_ALLOWED_URLS` lists extra origins, and each one allows only its exact `/auth/allianceauth/callback` address. `WORMHOLESYSTEMS_URL` stays the sidebar link. ([#27](https://github.com/Thrainkrilleve/wormies/pull/27))
+
+### Security
+
+- Symfony HTTP, mailer and routing patches for the advisories reported on 2026-11-25. ([#26](https://github.com/Thrainkrilleve/wormies/pull/26))
+
+## [0.1.4] - 2026-11-28
+
+### Added
+
+- The Alliance Auth plugin adds the user's Wormhole Systems permission, state, group names, and corporation and alliance details to the sign-in claims. ([#25](https://github.com/Thrainkrilleve/wormies/pull/25))
+
+### Security
+
+- Alliance Auth sign-in claims no longer carry ESI tokens. Wormhole Systems asks the character-token broker for them instead. An older plugin that still sends tokens keeps working. ([#25](https://github.com/Thrainkrilleve/wormies/pull/25))
+
+## [0.1.3] - 2026-11-26
+
+### Added
+
+- **Draw unmapped holes** (Mapping settings, off by default) shows a dashed placeholder for each wormhole signature that has not been jumped yet. Copying its bookmark claims the next chain alias, deleting the signature removes it, and jumping the hole turns it into the real system. ([#24](https://github.com/Thrainkrilleve/wormies/pull/24))
+- This changelog. ([#22](https://github.com/Thrainkrilleve/wormies/pull/22))
+
+### Fixed
+
+- The "Limited map access" badge shows only on a private map with an allow list that does not cover the active character. Public maps and Discord grants no longer show it. ([#23](https://github.com/Thrainkrilleve/wormies/pull/23))
 
 ## [0.1.2] - 2026-11-22
 
@@ -59,7 +92,11 @@ First tagged release of this fork. Everything before this tag, from the original
 - Dependency patches for issues reported in the development toolchain. ([#16](https://github.com/Thrainkrilleve/wormies/pull/16))
 - The published image pins its language runtime and does not store sessions on the container disk.
 
-[Unreleased]: https://github.com/Thrainkrilleve/wormies/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/Thrainkrilleve/wormies/compare/v0.1.6...HEAD
+[0.1.6]: https://github.com/Thrainkrilleve/wormies/compare/v0.1.5...v0.1.6
+[0.1.5]: https://github.com/Thrainkrilleve/wormies/compare/v0.1.4...v0.1.5
+[0.1.4]: https://github.com/Thrainkrilleve/wormies/compare/v0.1.3...v0.1.4
+[0.1.3]: https://github.com/Thrainkrilleve/wormies/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/Thrainkrilleve/wormies/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Thrainkrilleve/wormies/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Thrainkrilleve/wormies/releases/tag/v0.1.0
